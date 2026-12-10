@@ -29,15 +29,9 @@
 
 ### Install
 1. Download `AURA-v*-windows-FULL.zip` from Releases and extract it.
-2. Open `aura.cmd`. The first time it asks for the folder with **`game_scarlett_master.exe`**, asks for administrator once (NVIDIA setting) and downloads the frame generation files. After that, just open `aura.cmd`.
-   The same steps also exist on their own: `configure.cmd` (folder with `game_scarlett_master.exe`), `fix-nvidia-crash-ADMIN.cmd` (as administrator) and `get-framegen.cmd`.
+2. Open `aura.cmd` and pick the folder with **`game_scarlett_master.exe`** (first time only).
 3. The first start builds shaders (slow, once).
 
-### Build from source
-```
-cargo build --release -p larp
-```
-Copy `target\release\larp.exe` to `AURA\bin\aura.exe`; `distro\AURA` holds the rest of the package.
 
 ---
 
@@ -56,15 +50,9 @@ Copy `target\release\larp.exe` to `AURA\bin\aura.exe`; `distro\AURA` holds the r
 
 ### Instalação
 1. Baixe `AURA-v*-windows-FULL.zip` em Releases e extraia.
-2. Abra o `aura.cmd`. Na primeira vez ele pede a pasta onde está o **`game_scarlett_master.exe`**, pede administrador uma vez (ajuste da NVIDIA) e baixa os arquivos de geração de frames. Depois, é só abrir o `aura.cmd`.
-   Os mesmos passos também existem separados: `configure.cmd` (pasta do `game_scarlett_master.exe`), `fix-nvidia-crash-ADMIN.cmd` (como administrador) e `get-framegen.cmd`.
+2. Abra o `aura.cmd` e escolha a pasta onde está o **`game_scarlett_master.exe`** (só na primeira vez).
 3. A primeira abertura compila os shaders (demora, uma vez só).
 
-### Compilar o código
-```
-cargo build --release -p larp
-```
-Copie `target\release\larp.exe` para `AURA\bin\aura.exe`; a pasta `distro\AURA` tem o resto do pacote.
 
 ---
 
