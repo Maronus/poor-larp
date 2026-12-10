@@ -6,6 +6,9 @@
 > **(NOTE: THIS BUILD WAS TESTED AND MADE FOR MY PC: GTX 1660 6GB, 16 GB RAM, WIN10, DRIVER 621.57, XEON E5-2640 V3)**
 > **(ANY READY-MADE SETTINGS IN SETTINGS.INI WERE MADE ENTIRELY FOR MY CONFIGURATION)**
 
+> ⚠️ **SOMENTE PLACAS NVIDIA.** Placas AMD (ex.: RX 580) e Intel não funcionam: o jogo fecha logo na abertura.
+> ⚠️ **NVIDIA CARDS ONLY.** AMD (e.g. RX 580) and Intel cards do not work: the game closes right at start.
+
 **AURA** is a fork of [larp](https://github.com/larpcity/larp), the Xbox Series to Windows Direct3D 12 compatibility layer, with additions from other community projects (see Credits). It is made for **NVIDIA GeForce GTX 16 series** cards (DXR tier 1.0, no hardware ray tracing).
 
 **AURA** é um fork do [larp](https://github.com/larpcity/larp), a camada de compatibilidade Xbox Series → Windows Direct3D 12, com complementos de outros projetos da comunidade (veja Créditos). Ele é feito para placas **NVIDIA GeForce GTX série 16** (DXR 1.0, sem ray tracing por hardware).
