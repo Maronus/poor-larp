@@ -25,12 +25,14 @@
 | Frame generation 2x | Generated frames with even pacing: the game's frames leave on an exact 15 fps grid, so each generated frame lands exactly halfway (30 fps on screen) |
 | Dynamic detail distance | Object detail distance follows the real frame rate to hold 15 fps |
 | Stable FPS over long sessions | On cards under 10 GB, the memory holding the game's render targets is kept on the card, so FPS no longer collapses after 15–90 minutes |
-| NVIDIA crash fix | The NVIDIA shader heap is set to 1024 MiB on the first start (prevents `0x887A0005`) |
+| NVIDIA crash fix | `fix-nvidia-crash-ADMIN.cmd` sets the NVIDIA shader heap to 1024 MiB (prevents `0x887A0005`) |
 
 ### Install
 1. Download `AURA-v*-windows-FULL.zip` from Releases and extract it.
-2. Open `aura.cmd` and pick the folder with **`game_scarlett_master.exe`** (first time only).
-3. The first start builds shaders (slow, once).
+2. Run `configure.cmd` and type the path of the folder with **`game_scarlett_master.exe`**.
+3. Once, right click `fix-nvidia-crash-ADMIN.cmd` → *Run as administrator* (prevents `0x887A0005`).
+4. Optional: `get-framegen.cmd` (2x frame generation).
+5. Open `aura.cmd`. The first start builds shaders (slow, once).
 
 
 ---
@@ -46,12 +48,14 @@
 | Geração de frames 2x | Frames gerados com ritmo uniforme: os frames do jogo saem numa grade exata de 15 fps, e cada frame gerado cai exatamente no meio (30 fps na tela) |
 | Distância de detalhe dinâmica | A distância de detalhe dos objetos acompanha o FPS real para segurar 15 fps |
 | FPS estável em sessões longas | Em placas com menos de 10 GB, a memória dos alvos de renderização do jogo fica presa na placa, e o FPS não despenca mais depois de 15–90 minutos |
-| Correção de crash NVIDIA | O heap de shaders da NVIDIA vai para 1024 MiB na primeira abertura (evita o `0x887A0005`) |
+| Correção de crash NVIDIA | `fix-nvidia-crash-ADMIN.cmd` coloca o heap de shaders da NVIDIA em 1024 MiB (evita o `0x887A0005`) |
 
 ### Instalação
 1. Baixe `AURA-v*-windows-FULL.zip` em Releases e extraia.
-2. Abra o `aura.cmd` e escolha a pasta onde está o **`game_scarlett_master.exe`** (só na primeira vez).
-3. A primeira abertura compila os shaders (demora, uma vez só).
+2. Rode o `configure.cmd` e digite o caminho da pasta onde está o **`game_scarlett_master.exe`**.
+3. Uma vez: botão direito em `fix-nvidia-crash-ADMIN.cmd` → *Executar como administrador* (evita o `0x887A0005`).
+4. Opcional: `get-framegen.cmd` (geração de frames 2x).
+5. Abra o `aura.cmd`. A primeira abertura compila os shaders (demora, uma vez só).
 
 
 ---
