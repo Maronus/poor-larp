@@ -25,16 +25,17 @@
 |---|---|
 | Software ray tracing | Runs on DXR 1.0 NVIDIA cards: ray walks always miss, and the 64 shaders those drivers refuse (error `0x80070057`) are left out |
 | Interior lighting without RT | Ambient light for interiors; a sunlit window no longer floods a room, less indoor haze |
-| Frame generation 2x | Included, nothing to download. Generated frames with even pacing: the game's frames leave on an exact 15 fps grid, so each generated frame lands exactly halfway (30 fps on screen) |
-| Dynamic detail distance | Object detail distance follows the real frame rate to hold 15 fps |
+| Frame pacing | 20 real fps on an exact grid with even pacing (a late frame never shortens the next). Frame generation is included but off for now (stability first) |
+| Dynamic detail distance | Object detail distance follows the real frame rate to hold 20 fps |
 | Stable FPS over long sessions | On cards under 10 GB, the memory holding the game's render targets is kept on the card, so FPS no longer collapses after 15–90 minutes |
-| NVIDIA crash fix | `fix-nvidia-crash-ADMIN.cmd` sets the NVIDIA shader heap to 1024 MiB (prevents `0x887A0005`) |
+| NVIDIA crash fix | `aura.cmd` checks the NVIDIA shader heap and sets it to 1024 MiB (asks for administrator once; prevents `0x887A0005`) |
+| Load/save crash fix | While the game holds play for streaming (load, save, cutscene) with its streaming memory full, memory is lent instead of refused (no `0x80000003` crash, no stuck screen after Save game) |
 
 ### Install
 1. Download `AURA-v*-windows-FULL.zip` from Releases.
 2. Extract the whole zip to a folder of yours (do not run files from inside WinRAR).
 3. Run `configure.cmd` and type the path of the folder with **`game_scarlett_master.exe`**.
-4. Once: right click `fix-nvidia-crash-ADMIN.cmd` → *Run as administrator* (NVIDIA shader heap at 1024 MiB; prevents the `0x887A0005` crash).
+4. NVIDIA shader heap (prevents the `0x887A0005` crash): `aura.cmd` checks it and, if needed, asks for administrator once. Or right click `fix-nvidia-crash-ADMIN.cmd` → *Run as administrator*.
 5. If you already played with another larp: copy `data\7952987A\saves` from the old folder to `AURA\data\7952987A\saves`. Do not copy the `cache` folder.
 6. Open `aura.cmd`. On the first start the game compiles pipelines and shaders for your card (slow, once). Do not close the game before the counter reaches 100%.
 7. OPTIONAL: there is a save in the `save-pronto` folder for anyone with no save or who wants to skip the prologue. Copy `save-pronto\0009000000000001` into `AURA\data\7952987A\saves` (close the game first; back up your own save if you have one).
@@ -49,16 +50,17 @@
 |---|---|
 | Ray tracing em software | Roda em placas NVIDIA DXR 1.0: os raios sempre "erram" e os 64 shaders que esses drivers recusam (erro `0x80070057`) ficam de fora |
 | Luz de interiores sem RT | Luz ambiente nos interiores; janela ao sol não estoura mais a sala, menos névoa dentro de casa |
-| Geração de frames 2x | Já vem incluída, nada para baixar. Frames gerados com ritmo uniforme: os frames do jogo saem numa grade exata de 15 fps, e cada frame gerado cai exatamente no meio (30 fps na tela) |
-| Distância de detalhe dinâmica | A distância de detalhe dos objetos acompanha o FPS real para segurar 15 fps |
+| Ritmo de frames | 20 fps reais numa grade exata com ritmo uniforme (um frame atrasado não encurta o próximo). A geração de frames vem incluída mas desligada por enquanto (primeiro estabilizar) |
+| Distância de detalhe dinâmica | A distância de detalhe dos objetos acompanha o FPS real para segurar 20 fps |
 | FPS estável em sessões longas | Em placas com menos de 10 GB, a memória dos alvos de renderização do jogo fica presa na placa, e o FPS não despenca mais depois de 15–90 minutos |
-| Correção de crash NVIDIA | `fix-nvidia-crash-ADMIN.cmd` coloca o heap de shaders da NVIDIA em 1024 MiB (evita o `0x887A0005`) |
+| Correção de crash NVIDIA | O `aura.cmd` confere o heap de shaders da NVIDIA e coloca em 1024 MiB (pede administrador uma vez; evita o `0x887A0005`) |
+| Correção do crash ao carregar/salvar | Quando o jogo segura a partida para carregar o mundo (carregar, salvar, cutscene) com a memória de streaming cheia, a memória é emprestada em vez de recusada (sem crash `0x80000003`, sem tela travada depois de Salvar jogo) |
 
 ### Instalação
 1. Baixe `AURA-v*-windows-FULL.zip` em Releases.
 2. Extraia o zip inteiro numa pasta sua (não abra os arquivos de dentro do WinRAR).
 3. Rode o `configure.cmd` e digite o caminho da pasta onde está o **`game_scarlett_master.exe`**.
-4. Uma vez só: botão direito em `fix-nvidia-crash-ADMIN.cmd` → *Executar como administrador* (heap de shaders da NVIDIA em 1024 MiB; evita o crash `0x887A0005`).
+4. Heap de shaders da NVIDIA (evita o crash `0x887A0005`): o `aura.cmd` confere e, se precisar, pede administrador uma vez. Ou botão direito em `fix-nvidia-crash-ADMIN.cmd` → *Executar como administrador*.
 5. Se você já jogava por outro larp: copie a pasta `data\7952987A\saves` da pasta antiga para `AURA\data\7952987A\saves`. Não copie a pasta `cache`.
 6. Abra o `aura.cmd`. Na primeira abertura o jogo compila as pipelines e os shaders para a sua placa (demora, e acontece uma vez só). Não feche o jogo enquanto o contador não chegar a 100%.
 7. OPCIONAL: deixei um save na pasta `save-pronto` para quem não tiver save ou não quiser jogar o prólogo. Copie a pasta `save-pronto\0009000000000001` para `AURA\data\7952987A\saves` (feche o jogo antes; se já tiver um save seu, faça backup dele).
