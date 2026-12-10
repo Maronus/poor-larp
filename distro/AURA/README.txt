@@ -16,6 +16,8 @@ PT-BR
    e baixa os arquivos de geracao de frames. Depois disso, so abrir o aura.cmd.
    A primeira abertura compila os shaders (demora, uma vez).
 Logs: logs\play.log, e cada execucao em logs\old.
+Manual, se preferir: configure.cmd (pasta do game_scarlett_master.exe),
+fix-nvidia-crash-ADMIN.cmd (como administrador), get-framegen.cmd.
 
 EN
 1. Extract this folder.
@@ -25,5 +27,7 @@ EN
    and downloads the frame generation files. After that, just open aura.cmd.
    The first start builds shaders (slow, once).
 Logs: logs\play.log, and each run in logs\old.
+Manual, if you prefer: configure.cmd (folder with game_scarlett_master.exe),
+fix-nvidia-crash-ADMIN.cmd (as administrator), get-framegen.cmd.
 
 GPL-3.0-or-later. Source: AURA-v1.0.0-source.zip of the same release.
