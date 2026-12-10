@@ -1,22 +1,29 @@
-AURA - fork of larp (LarpCity) for GTX 16 / DXR 1.0 GPUs and Intel CPUs - GPL-3.0-or-later
-AURA - fork do larp (LarpCity) para placas GTX 16 / DXR 1.0 e CPUs Intel - GPL-3.0-ou-posterior
+AURA v1.0.0 - Windows NVIDIA
+
+(LEMBRANDO QUE ESTA BUILD FOI TESTADA E FEITA DIRETAMENTE PARA MEU PC "GTX1660 6GB, 16RAM, WIN10, DRIVER 621.57 E XEON E5 2640 V3)
+(E CASO TENHA CONFIGURACOES PRONTA NO SETTINGS.INI FORAM FEITAS TOTALMENTE PARA MINHA CONFIGURACAO)
+
+(NOTE: THIS BUILD WAS TESTED AND MADE FOR MY PC: GTX 1660 6GB, 16 GB RAM, WIN10, DRIVER 621.57, XEON E5-2640 V3)
+(ANY READY-MADE SETTINGS IN SETTINGS.INI WERE MADE ENTIRELY FOR MY CONFIGURATION)
 
 No game files are included. / Nenhum arquivo do jogo incluso.
 
-EN
-1. configure.cmd: pick the game's folder.
-2. Once, as administrator: fix-nvidia-crash-ADMIN.cmd (NVIDIA shader heap 1024 MiB).
-3. Optional: get-xess.cmd (Intel XeSS FG DLLs, checked by SHA-256).
-4. aura.cmd starts the game. First start builds shaders (slow, once).
-Logs: logs\play.log, and each run in logs\old.
-Settings preset for 6 GB cards: data\7952987A\settings.ini (F10 changes it in game).
-
 PT-BR
-1. configure.cmd: escolha a pasta do jogo.
-2. Uma vez, como administrador: fix-nvidia-crash-ADMIN.cmd (heap de shaders NVIDIA 1024 MiB).
-3. Opcional: get-xess.cmd (DLLs do XeSS FG da Intel, conferidas por SHA-256).
-4. aura.cmd abre o jogo. A primeira abertura compila os shaders (demora, uma vez).
+1. Extraia esta pasta.
+2. Abra aura.cmd.
+   Na primeira vez ele pede a pasta onde esta o game_scarlett_master.exe,
+   pede permissao de administrador uma vez (ajuste da NVIDIA contra o crash 0x887A0005)
+   e baixa os arquivos de geracao de frames. Depois disso, so abrir o aura.cmd.
+   A primeira abertura compila os shaders (demora, uma vez).
 Logs: logs\play.log, e cada execucao em logs\old.
-Preset para placas de 6 GB: data\7952987A\settings.ini (o F10 altera no jogo).
 
-Source / codigo: see the AURA source zip of the same release (GPL-3.0-or-later).
+EN
+1. Extract this folder.
+2. Open aura.cmd.
+   The first time it asks for the folder with game_scarlett_master.exe,
+   asks for administrator once (NVIDIA setting against the 0x887A0005 crash)
+   and downloads the frame generation files. After that, just open aura.cmd.
+   The first start builds shaders (slow, once).
+Logs: logs\play.log, and each run in logs\old.
+
+GPL-3.0-or-later. Source: AURA-v1.0.0-source.zip of the same release.

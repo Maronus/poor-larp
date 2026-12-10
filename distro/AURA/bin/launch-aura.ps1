@@ -11,11 +11,39 @@ $ErrorActionPreference = 'Stop'
 $bin = $PSScriptRoot
 $here = Split-Path -Parent $bin
 
+$exe = Join-Path $bin 'aura.exe'
+
+# --- 1st run: the folder with game_scarlett_master.exe (asked once, kept in game-dir.txt) ---
 $gameFile = Join-Path $here 'game-dir.txt'
-if (-not (Test-Path $gameFile)) { throw 'no game-dir.txt: run configure.cmd first' }
-$gameDir = (Get-Content $gameFile -TotalCount 1).Trim()
+$gameDir = if (Test-Path $gameFile) { (Get-Content $gameFile -TotalCount 1).Trim() } else { '' }
+while (-not ($gameDir -and (Test-Path (Join-Path $gameDir 'game_scarlett_master.exe')))) {
+    Add-Type -AssemblyName System.Windows.Forms
+    $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
+    $dlg.Description = 'Pick the folder with game_scarlett_master.exe / Escolha a pasta onde esta o game_scarlett_master.exe'
+    if ($dlg.ShowDialog() -ne 'OK') { throw 'no folder picked / nenhuma pasta escolhida' }
+    $gameDir = $dlg.SelectedPath
+    if (-not (Test-Path (Join-Path $gameDir 'game_scarlett_master.exe'))) {
+        Write-Warning "no game_scarlett_master.exe in $gameDir / nao tem game_scarlett_master.exe nessa pasta"
+        $gameDir = ''
+    }
+}
+$gameDir | Set-Content -Encoding utf8 $gameFile
 $title = Join-Path $gameDir 'game_scarlett_master.exe'
-if (-not (Test-Path $title)) { throw "no game at ${title}: run configure.cmd again" }
+
+# --- 1st run: NVIDIA shader heap at 1024 MiB (avoids 0x887A0005); asks for admin once ---
+try {
+    $heap = (& $exe nv-profile 2>&1 | Out-String)
+    if ($heap -match 'aura\.exe:.*(in no profile|not set|512 MiB)') {
+        Write-Host 'NVIDIA: shader heap 1024 MiB (admin prompt, once / pede administrador uma vez)...'
+        Start-Process -FilePath $exe -ArgumentList 'nv-profile', '--mb', '1024' -Verb RunAs -Wait -WindowStyle Hidden
+    }
+} catch { Write-Warning "NVIDIA profile not set: $_" }
+
+# --- 1st run: frame generation files into bin\xess (downloaded and SHA-256 checked) ---
+$xess = Join-Path $bin 'xess'
+if (-not (Test-Path (Join-Path $xess 'libxess_fg.dll'))) {
+    try { & (Join-Path $bin 'get-xess.ps1') } catch { Write-Warning "frame generation files not downloaded, MVFG (F10) is used: $_" }
+}
 
 # options.ini: `key = value` lines, `;` starts a comment. A key left out keeps the value below.
 $ini = Join-Path $here 'options.ini'
@@ -50,22 +78,22 @@ $env:LARP_TRAINER = '1'
 # --- GTX 1660 (DXR tier 1.0): ray tracing em software, raios sempre 'erram' ---
 $env:LARP_SOFT_RT = '1'
 $env:LARP_SOFT_RT_MISS = '1'
-# --- Luz de interiores sem RT (GI ambiente do Larp-Fall, GPL-3) ---
+# --- Luz de interiores sem RT ---
 $env:LARP_RDNA1_AMBIENT = '0.85'
 $env:LARP_RDNA1_AMBIENT_SHADE = '0.85,0.35'
 $env:LARP_RDNA1_AMBIENT_REFLECT = '1.0'
-# --- CPU Intel (Xeon): instrucoes AMD do console viram codigo normal na 1a vez (port-gellhorn, GPL-3) ---
+# --- CPU: instrucoes AMD do console viram codigo normal na 1a vez ---
 $env:LARP_SSE4A_PATCH = '1'
 $env:LARP_CLZERO_PATCH = '1'
 $env:LARP_CLZERO_PTR_LOOP = '1'
 $env:LARP_MWAITX_PATCH = '1'
-# --- Threads: menos picos de frame (port-gellhorn) ---
+# --- Threads: menos picos de frame ---
 $env:LARP_WAIT_SPIN_US = '50'
 $env:LARP_FRAME_THREAD_PRIORITY = '1'
 $env:LARP_AUDIO_DECODE_THREAD = '1'
 # --- Shader novo: no maximo 12 ms de espera por frame em vez de travar ---
 $env:LARP_PIPELINE_WAIT_MS = '12'
-# --- Geracao de frames: Intel XeSS FG 2x se as DLLs estiverem em bin\xess (get-xess.cmd); senao o MVFG do menu F10 ---
+# --- Geracao de frames 2x (bin\xess); sem os arquivos, o MVFG do menu F10 ---
 $xess = Join-Path $bin 'xess'
 if (Test-Path (Join-Path $xess 'libxess_fg.dll')) {
     $env:LARP_XESS_FG = '2'
@@ -93,10 +121,10 @@ if (Test-Path -LiteralPath $buildFile) { Write-Host (Get-Content -LiteralPath $b
 Write-Host "game: $title, as an Xbox Series $(if ($SeriesS) { 'S' } else { 'X' })"
 Write-Host "options.ini: $($opt['frame_rate']) frames a second, stream budget $($opt['stream_budget'])"
 Write-Host "log:  $log"
-$p = Start-Process -FilePath (Join-Path $bin 'aura.exe') -ArgumentList $args_ -NoNewWindow -PassThru `
+$p = Start-Process -FilePath $exe -ArgumentList $args_ -NoNewWindow -PassThru `
     -RedirectStandardOutput $log -RedirectStandardError "$log.err"
 $null = $p.Handle
-# prioridade acima do normal para o processo do jogo (como o LARP_PRIORITY_BOOST do Larp-Fall)
+# prioridade acima do normal para o processo do jogo
 try { $p.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
 $p.WaitForExit()
 Get-Content "$log.err" | Add-Content $log
