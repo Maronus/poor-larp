@@ -2420,8 +2420,40 @@ pub fn on_frame_thread(start: fn()) {
 /// threads (pipeline compiles, writers, watchers, the window) do not call
 /// it.
 pub(crate) fn frame_thread() {
+    if frame_thread_priority()
+        && let Some(priority) = raised_priority(std::thread::current().name())
+    {
+        use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY};
+        // SAFETY: a plain call on our own thread.
+        let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY(priority)) };
+    }
     if let Some(start) = ON_FRAME_THREAD.get() {
         start();
+    }
+}
+
+/// `LARP_FRAME_THREAD_PRIORITY=1` (off unless set; ported from port-gellhorn,
+/// GPL-3.0): the frame threads run "above normal", as the title's own main and
+/// submitting threads do, so a title job worker that wakes does not take the
+/// processor from a thread the submitting thread waits for.
+fn frame_thread_priority() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = std::env::var("LARP_FRAME_THREAD_PRIORITY").is_ok_and(|v| v.trim() == "1");
+        if on {
+            tracing::info!("frame threads: above normal priority, the texture thread as it was (LARP_FRAME_THREAD_PRIORITY=1)");
+        }
+        on
+    })
+}
+
+/// The priority [`frame_thread_priority`] gives the frame thread `name`:
+/// "above normal", except the texture thread's, which nothing waits for at once.
+fn raised_priority(name: Option<&str>) -> Option<i32> {
+    const ABOVE_NORMAL: i32 = 1;
+    match name {
+        Some("larp-textures") => None,
+        _ => Some(ABOVE_NORMAL),
     }
 }
 
@@ -2847,7 +2879,7 @@ pub(crate) fn tier_text(tier: i32) -> String {
 }
 
 /// Where the GPUs larp supports are listed.
-const SUPPORTED_GPUS: &str = "https://github.com/larpcity/larp/blob/main/docs/troubleshooting-and-crashes.md";
+const SUPPORTED_GPUS: &str = "https://github.com/nogueiraaaabb/aura#readme";
 
 /// Under Wine/Proton the tier is vkd3d-proton's answer, which settings can
 /// lower on a capable card.
@@ -3150,7 +3182,7 @@ fn create() -> windows::core::Result<Host> {
         if crate::slfg::backend_streamline() {
             crate::slfg::init();
         }
-        tracing::info!(build = build_name(), "LarpCity (github.com/larpcity/larp): larp build {}", build_name());
+        tracing::info!(build = build_name(), "AURA build {}", build_name());
         let native = !on_wine();
         // PIX can also launch this process with the GPU capturer already loaded.
         let pix = native
@@ -15235,7 +15267,7 @@ impl Meter {
             self.caption = Some(buffer);
         }
         let Some(caption) = &self.caption else { return };
-        let text = format!(" | LarpCity {} {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame", build_name());
+        let text = format!(" | AURA {} {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame", build_name());
         let mut text: Vec<u16> = caption.iter().copied().chain(text.encode_utf16()).collect();
         text.push(0);
         // Setting the text waits for the window's thread (a title thread,
@@ -17374,6 +17406,11 @@ impl Host {
                 unread.extend(from);
             }
             crate::barriers::record_textures(list, &read);
+            if whole {
+                crate::xefg::tag(list, texture, D3D12_RESOURCE_STATE_COPY_SOURCE, [width, height]);
+            } else {
+                crate::xefg::tag(list, texture, D3D12_RESOURCE_STATES(0x40 | 0x80), [own.0, own.1]);
+            }
             // The picture: the first plane, then the others over it. With
             // planes drawn, a saved frame is read from the picture.
             let drawn = !whole || !over.is_empty();
@@ -17453,7 +17490,10 @@ impl Host {
                 if streamline {
                     crate::slfg::before_present(crate::reflex::presenting(), [width, height]);
                 }
+                crate::pace::before_present();
+                crate::xefg::before_present();
                 presented(p.swap_chain.Present(0, present_flags()));
+                crate::xefg::after_present();
                 if streamline {
                     crate::slfg::after_present();
                 }
@@ -17560,18 +17600,22 @@ impl Host {
             let proxied = crate::slfg::swap_chain_factory(&factory).map(|(proxy, queue)| {
                 proxy.CreateSwapChainForHwnd(&queue, hwnd, &desc, None, None).and_then(|s| s.cast::<IDXGISwapChain3>())
             });
-            let swap_chain = match proxied {
-                Some(Ok(swap_chain)) => {
+            // Intel's XeSS frame generation swap chain where it is asked for and
+            // can be made (`LARP_XESS_FG`, `crate::xefg`).
+            let intel = crate::xefg::swap_chain(&factory, &self.device, &self.queues[crate::queues::GRAPHICS], hwnd, &desc);
+            let swap_chain = match (intel, proxied) {
+                (Some(intel), _) => intel,
+                (None, Some(Ok(swap_chain))) => {
                     crate::slfg::swap_chain_made(true, None);
                     swap_chain
                 }
-                Some(Err(e)) => {
+                (None, Some(Err(e))) => {
                     crate::slfg::swap_chain_made(false, Some(&e));
                     factory
                         .CreateSwapChainForHwnd(&self.queues[crate::queues::GRAPHICS], hwnd, &desc, None, None)?
                         .cast::<IDXGISwapChain3>()?
                 }
-                None => factory
+                (None, None) => factory
                     .CreateSwapChainForHwnd(&self.queues[crate::queues::GRAPHICS], hwnd, &desc, None, None)?
                     .cast::<IDXGISwapChain3>()?,
             };

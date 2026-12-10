@@ -405,6 +405,15 @@ fn lay_out(members: &BTreeMap<usize, Member>, range: (usize, usize), placement: 
             return Err(Why::NoHeap);
         };
         crate::hostmem::heap(crate::hostmem::Pool::AliasPool, &heap);
+        // The title's render targets and depth buffers live here: at the HIGH
+        // residency priority the layer's other render targets have, so on a
+        // card under 10 GB (the only place this shared heap is made) the system
+        // does not move it out of card memory first, the FPS collapse after
+        // 15 to 90 minutes (LarpCity v1.3.1-rc.2, #3789, #3949, #4341, #4651;
+        // our code). `LARP_RESIDENCY_ALIAS_POOL=0` leaves the default.
+        if alias_pool_high() {
+            crate::residency::set_heap(&host.device, &heap, crate::residency::Priority::Critical);
+        }
         crate::host::name(&heap, || format!("the alias pool {:#x}+{:#x}, heap {n}", range.0, range.1 - range.0));
         held += desc.SizeInBytes;
         heaps.push(heap);
@@ -487,4 +496,16 @@ pub(crate) fn report() {
         c[BUSY],
         c[NO_HEAP],
     );
+}
+
+/// Whether the alias pool's heaps are kept at HIGH residency priority
+/// (`LARP_RESIDENCY_ALIAS_POOL`, default on).
+fn alias_pool_high() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = !std::env::var("LARP_RESIDENCY_ALIAS_POOL")
+            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"));
+        tracing::info!(on, "alias pool: its heaps at HIGH residency priority (LARP_RESIDENCY_ALIAS_POOL)");
+        on
+    })
 }

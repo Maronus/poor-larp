@@ -61,6 +61,8 @@ pub(crate) struct Shader {
     /// The first 8 bytes of its BLAKE3, as logged.
     pub(crate) hash: String,
     container: Arc<[u8]>,
+    /// A program the ambient stand-in follows (`crate::ambient_rdna1`).
+    pub(crate) ambient: Option<crate::ambient_rdna1::Role>,
     translated: OnceLock<Option<Translated>>,
     /// A pixel program's quad mask variant ([`Shader::quad_translated`]).
     quad: OnceLock<Option<Translated>>,
@@ -110,6 +112,7 @@ fn shader_hashed(stage: &'static str, bytes: &[u8], full: blake3::Hash) -> Arc<S
                 stage,
                 hash: full.to_hex()[..16].to_owned(),
                 container: Arc::from(bytes),
+                ambient: if stage == "compute" { crate::ambient_rdna1::role(bytes) } else { None },
                 translated: OnceLock::new(),
                 quad: OnceLock::new(),
             })
@@ -388,6 +391,7 @@ pub(crate) fn quad_mask_stage(first: &Shader) -> Option<Arc<Shader>> {
         // (not a program's hash: nothing is found by it)
         hash: format!("{}-quad-mask", first.hash),
         container: Arc::from([]),
+        ambient: None,
         translated,
         quad: OnceLock::new(),
     }))
@@ -455,6 +459,9 @@ fn native_half(host: larp_shader::emit::HostShader, programs: Vec<larp_shader::N
 /// one is dropped (`draw.rs`).
 /// Whether `shaders` are a pipeline of the structure builder.
 fn of_builder(shaders: &[Arc<Shader>]) -> bool {
+    if larp_shader::soft_rt() {
+        return false;
+    }
     use larp_shader::{Container, FourCC};
     let [shader] = shaders else { return false };
     if shader.stage != "compute" {

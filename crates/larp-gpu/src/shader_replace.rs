@@ -200,6 +200,7 @@ pub(crate) fn identity() -> [u8; 32] {
         hash.update(hash_name.as_bytes());
         hash.update(&[0]);
     }
+    hash.update(&[u8::from(larp_shader::soft_rt())]);
     match FOLDER.get() {
         None => {
             hash.update(b"unopened");
@@ -528,6 +529,14 @@ fn read(dir: &Path) -> Result<HashMap<(String, &'static str), File>, String> {
         }
     }
     attach_variants(dir, &mut files, &mut refused);
+    if larp_shader::soft_rt() {
+        let before = files.len();
+        files.retain(|_, f| f.views.is_empty() && !f.heap);
+        tracing::info!(
+            skipped = before - files.len(),
+            "LARP_SOFT_RT: replacements that trace host structures are not used (the translation's walks run)"
+        );
+    }
     REFUSED.fetch_add(refused, Relaxed);
     tracing::info!(
         folder = %dir.display(),

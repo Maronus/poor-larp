@@ -3177,6 +3177,7 @@ mod tests {
             stage,
             hash: name.to_owned(),
             container: Default::default(),
+            ambient: None,
             translated: OnceLock::new(),
             quad: OnceLock::new(),
         });

@@ -126,6 +126,34 @@ pub fn aux_sources() -> &'static [&'static str] {
 
 /// The switches the translation of a shader reads (`LARP_...`): part of
 /// what a kept translation was made with.
+/// `LARP_SOFT_RT=1` (GPUs below DXR tier 1.1, e.g. GTX 16xx): ray tracing in software.
+/// The title's walks are kept as translated (the console's node test, emulated in plain
+/// DXIL, no ray queries), the console's own structure builder builds the structures in title
+/// memory, and replacements that trace host structures are not used. Read once.
+pub fn soft_rt() -> bool {
+    static SOFT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SOFT.get_or_init(|| {
+        let v = std::env::var_os("LARP_SOFT_RT");
+        v.as_deref().and_then(|v| v.to_str()).is_some_and(|v| {
+            let v = v.trim();
+            !v.is_empty() && v != "0" && !v.eq_ignore_ascii_case("off") && !v.eq_ignore_ascii_case("false")
+        })
+    })
+}
+
+/// `LARP_SOFT_RT_MISS=1` (with [`soft_rt`]): every node test of a walk answers a miss (a box
+/// with no children, a triangle not hit), so every ray of the title's walks leaves the scene
+/// unblocked. Nothing builds the title's structures in that mode; their memory holds no
+/// structure, and a walk over it gives noise. Read once.
+pub fn soft_rt_miss() -> bool {
+    static MISS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *MISS.get_or_init(|| {
+        soft_rt()
+            && std::env::var("LARP_SOFT_RT_MISS")
+                .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+    })
+}
+
 pub const SWITCHES: &[&str] = &[
     "LARP_BVH_FENCES",
     "LARP_COHERENT_VIEWS",
@@ -135,6 +163,8 @@ pub const SWITCHES: &[&str] = &[
     "LARP_JOIN_EDGES",
     "LARP_LOOP_EXIT",
     "LARP_LOOP_REPORT",
+    "LARP_SOFT_RT",
+    "LARP_SOFT_RT_MISS",
     "LARP_MESH_EDGE_FLAGS",
     "LARP_SHADER_LOOP_LIMIT",
     "LARP_SHADER_OPT",
