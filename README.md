@@ -1,7 +1,7 @@
 # AURA AMD v1.0.0 (EXPERIMENTAL)
 
-> ⚠️ **ISTO É APENAS UM EXPERIMENTO** para tentar rodar o AURA em placas AMD **Radeon RX 6000 ou mais nova**. Não foi testado em nenhuma placa AMD. RX 580, RX 5000 e Vega não funcionam.
-> ⚠️ **THIS IS ONLY AN EXPERIMENT** to try running AURA on AMD **Radeon RX 6000 or newer** cards. Untested on any AMD card. RX 580, RX 5000 and Vega do not work.
+> ⚠️ **ISTO É APENAS UM EXPERIMENTO** para tentar rodar o AURA em placas AMD **Radeon RX 6000 ou mais nova**. Testado por jogadores só numa RX 7600. RX 580, RX 5000 e Vega não funcionam.
+> ⚠️ **THIS IS ONLY AN EXPERIMENT** to try running AURA on AMD **Radeon RX 6000 or newer** cards. Player-tested on an RX 7600 only. RX 580, RX 5000 and Vega do not work.
 >
 > Este branch é o AURA sobre o código AMD do larp 1.3.0 (`release/amd-v1.3.0`). / This branch is AURA on top of larp 1.3.0's AMD code.
 
@@ -31,8 +31,9 @@
 |---|---|
 | Software ray tracing | Runs on DXR 1.0 NVIDIA cards: ray walks always miss, and the 64 shaders those drivers refuse (error `0x80070057`) are left out |
 | Interior lighting without RT | Ambient light for interiors; a sunlit window no longer floods a room, less indoor haze |
-| Frame generation 2x | Included, nothing to download. Generated frames with even pacing: the game's frames leave on an exact 15 fps grid, so each generated frame lands exactly halfway (30 fps on screen) |
-| Dynamic detail distance | Object detail distance follows the real frame rate to hold 15 fps |
+| Frame pacing | 20 real fps on an exact grid with even pacing (a late frame never shortens the next). Frame generation is included but off for now (stability first) |
+| Load/save fix | While the game holds play for streaming (load, save, cutscene) with its streaming memory full, memory is lent instead of refused (no stuck screen after Save game, no `0x80000003` crash) |
+| Dynamic detail distance | Object detail distance follows the real frame rate to hold 20 fps |
 | Stable FPS over long sessions | On cards under 10 GB, the memory holding the game's render targets is kept on the card, so FPS no longer collapses after 15–90 minutes |
 | NVIDIA crash fix | `fix-nvidia-crash-ADMIN.cmd` sets the NVIDIA shader heap to 1024 MiB (prevents `0x887A0005`) |
 
@@ -55,8 +56,9 @@
 |---|---|
 | Ray tracing em software | Roda em placas NVIDIA DXR 1.0: os raios sempre "erram" e os 64 shaders que esses drivers recusam (erro `0x80070057`) ficam de fora |
 | Luz de interiores sem RT | Luz ambiente nos interiores; janela ao sol não estoura mais a sala, menos névoa dentro de casa |
-| Geração de frames 2x | Já vem incluída, nada para baixar. Frames gerados com ritmo uniforme: os frames do jogo saem numa grade exata de 15 fps, e cada frame gerado cai exatamente no meio (30 fps na tela) |
-| Distância de detalhe dinâmica | A distância de detalhe dos objetos acompanha o FPS real para segurar 15 fps |
+| Ritmo de frames | 20 fps reais numa grade exata com ritmo uniforme (um frame atrasado não encurta o próximo). A geração de frames vem incluída mas desligada por enquanto (primeiro estabilizar) |
+| Correção ao carregar/salvar | Quando o jogo segura a partida para carregar o mundo (carregar, salvar, cutscene) com a memória de streaming cheia, a memória é emprestada em vez de recusada (sem tela travada depois de Salvar jogo, sem crash `0x80000003`) |
+| Distância de detalhe dinâmica | A distância de detalhe dos objetos acompanha o FPS real para segurar 20 fps |
 | FPS estável em sessões longas | Em placas com menos de 10 GB, a memória dos alvos de renderização do jogo fica presa na placa, e o FPS não despenca mais depois de 15–90 minutos |
 | Correção de crash NVIDIA | `fix-nvidia-crash-ADMIN.cmd` coloca o heap de shaders da NVIDIA em 1024 MiB (evita o `0x887A0005`) |
 
