@@ -1,0 +1,6 @@
+/target
+**/*.rs.bk
+
+
+# Workflows do projeto original (espelhamento, bots): nao rodar neste repositorio
+/.github/workflows/
