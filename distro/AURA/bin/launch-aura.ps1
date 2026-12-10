@@ -71,9 +71,9 @@ $env:LARP_PIPELINE_WAIT_MS = '6'
 # --- Geracao de frames DESLIGADA por enquanto: primeiro estabilizar ---
 # $env:LARP_XESS_FG = '2'
 # $env:LARP_XESS_PATH = Join-Path $bin 'xess'
-# --- poor-larp: ritmo fixo de 15 fps reais + MVFG 2x = 30 na tela ---
-# --- poor-larp: fixed 15 fps grid + MVFG 2x = 30 displayed ---
-$env:LARP_PACE_FPS = '15'
+# --- poor-larp: grade adaptativa (comeca em 15, segue a taxa real) + MVFG 3x ---
+# --- poor-larp: adaptive grid (starts at 15, follows measured rate) + MVFG 3x ---
+$env:LARP_PACE_FPS = 'auto'
 # --- FPS estavel: distancia de detalhe automatica (meta 14-16 fps; min 0.35, max 0.85) ---
 $env:LARP_DYN_LOD = '14,16,0.35,0.85'
 # --- poor-larp 4GB: smaller RT positions pool, DLSS preset K ---
