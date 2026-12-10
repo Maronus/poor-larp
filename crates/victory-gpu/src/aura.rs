@@ -1,0 +1,203 @@
+//! AURA additions, run at each of the title's presents.
+//!
+//! - Even frame pacing (`VICTORY_PACE_FPS=<fps>`, e.g. `15`): frame
+//!   generation places its picture halfway between two of the title's
+//!   frames, so it looks even only when those frames come at an even rate.
+//!   Each present waits for its slot on a fixed grid (`1 / fps` apart),
+//!   sleeping to about 2 ms before it (the process runs at a 1 ms timer) and
+//!   spinning the rest. A frame later than its slot by more than half an
+//!   interval starts the grid again from now.
+//! - Dynamic object detail distance (`VICTORY_DYN_LOD=low,high,min,max`,
+//!   e.g. `14,15,0.05,0.5`): the title's LOD scale (`crate::title_tune`,
+//!   `lod_scale`) follows the frame rate measured over 2 s windows: under
+//!   `low` fps it steps down (x0.87, x0.75 when 3 fps or more under), over
+//!   `high` it steps up (x1.05), within `min..max`.
+
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+/// Before the title's present.
+pub(crate) fn before_present() {
+    dyn_lod_tick();
+    pace();
+}
+
+// ---- pacing ----
+
+/// Sleep up to this long before a slot, then spin.
+const SPIN: Duration = Duration::from_millis(2);
+
+fn interval() -> Option<Duration> {
+    static INTERVAL: OnceLock<Option<Duration>> = OnceLock::new();
+    *INTERVAL.get_or_init(|| {
+        let fps: f64 = std::env::var("VICTORY_PACE_FPS").ok()?.trim().parse().ok()?;
+        if !(5.0..=120.0).contains(&fps) {
+            tracing::warn!(fps, "VICTORY_PACE_FPS: out of 5 to 120; off");
+            return None;
+        }
+        tracing::info!(fps, "AURA frame pacing: the title's presents leave on an even grid (VICTORY_PACE_FPS)");
+        Some(Duration::from_secs_f64(1.0 / fps))
+    })
+}
+
+static NEXT: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// How long to wait given the slot `next` and the time `now`, and the slot after.
+fn plan(next: Option<Instant>, now: Instant, interval: Duration) -> (Duration, Instant) {
+    match next {
+        Some(slot) if slot >= now => (slot - now, slot + interval),
+        Some(slot) if now - slot < interval / 2 => (Duration::ZERO, slot + interval),
+        _ => (Duration::ZERO, now + interval),
+    }
+}
+
+fn pace() {
+    let Some(interval) = interval() else { return };
+    let now = Instant::now();
+    let wait = {
+        let mut next = NEXT.lock().unwrap_or_else(|e| e.into_inner());
+        let (wait, after) = plan(*next, now, interval);
+        *next = Some(after);
+        wait
+    };
+    if wait.is_zero() {
+        return;
+    }
+    let until = now + wait;
+    if wait > SPIN {
+        std::thread::sleep(wait - SPIN);
+    }
+    while Instant::now() < until {
+        std::hint::spin_loop();
+    }
+}
+
+// ---- dynamic LOD ----
+
+const WINDOW: Duration = Duration::from_secs(2);
+/// A frame longer than this (a load, a pause, a menu) starts a new window.
+const GAP: Duration = Duration::from_millis(400);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Config {
+    low: f32,
+    high: f32,
+    min: f32,
+    max: f32,
+}
+
+struct Gov {
+    scale: f32,
+    last: Option<Instant>,
+    start: Option<Instant>,
+    frames: u32,
+    changes: u32,
+}
+
+static GOV: Mutex<Option<Gov>> = Mutex::new(None);
+
+fn parse(text: &str) -> Option<Config> {
+    let v: Vec<f32> = text.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+    let [low, high, min, max] = v.as_slice() else { return None };
+    let c = Config { low: *low, high: *high, min: *min, max: *max };
+    (c.low > 1.0 && c.high > c.low && c.min >= 0.01 && c.max >= c.min && c.max <= 4.0).then_some(c)
+}
+
+fn config() -> Option<Config> {
+    static CONFIG: OnceLock<Option<Config>> = OnceLock::new();
+    *CONFIG.get_or_init(|| {
+        let text = std::env::var("VICTORY_DYN_LOD").ok()?;
+        let c = parse(&text);
+        match c {
+            Some(c) => tracing::info!(
+                low = c.low, high = c.high, min = c.min, max = c.max,
+                "AURA dynamic object detail distance: on (the title's LOD scale follows the frame rate)"
+            ),
+            None => tracing::warn!(value = %text, "VICTORY_DYN_LOD: expected low,high,min,max (e.g. 14,15,0.05,0.5); off"),
+        }
+        c
+    })
+}
+
+/// The next scale given the one now and the frame rate measured.
+fn step(c: Config, was: f32, fps: f32) -> f32 {
+    if fps < c.low {
+        let k = if fps < c.low - 3.0 { 0.75 } else { 0.87 };
+        (was * k).max(c.min)
+    } else if fps > c.high {
+        (was * 1.05).min(c.max)
+    } else {
+        was
+    }
+}
+
+fn dyn_lod_tick() {
+    let Some(c) = config() else { return };
+    let now = Instant::now();
+    let mut slot = GOV.lock().unwrap_or_else(|e| e.into_inner());
+    let g = slot.get_or_insert_with(|| Gov { scale: c.max, last: None, start: None, frames: 0, changes: 0 });
+    let gap = g.last.is_none_or(|last| now.duration_since(last) > GAP);
+    g.last = Some(now);
+    if gap {
+        g.start = Some(now);
+        g.frames = 0;
+        return;
+    }
+    g.frames += 1;
+    let start = *g.start.get_or_insert(now);
+    let elapsed = now.duration_since(start);
+    if elapsed < WINDOW {
+        return;
+    }
+    let fps = g.frames as f32 / elapsed.as_secs_f32();
+    g.start = Some(now);
+    g.frames = 0;
+    let was = g.scale;
+    let next = step(c, was, fps);
+    if (next - was).abs() > 1e-4 || g.changes == 0 {
+        g.scale = next;
+        g.changes += 1;
+        crate::title_tune::set_quiet("lod_scale", next);
+        if g.changes <= 30 || g.changes % 25 == 0 {
+            tracing::info!(
+                fps = format_args!("{fps:.1}"),
+                from = format_args!("{was:.3}"),
+                to = format_args!("{next:.3}"),
+                changes = g.changes,
+                "AURA dynamic object detail distance"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pacing_grid() {
+        let t = Instant::now();
+        let i = Duration::from_millis(66);
+        assert_eq!(plan(None, t, i), (Duration::ZERO, t + i));
+        let slot = t + Duration::from_millis(10);
+        assert_eq!(plan(Some(slot), t, i), (Duration::from_millis(10), slot + i));
+        let late = t + Duration::from_millis(20);
+        assert_eq!(plan(Some(t), late, i), (Duration::ZERO, t + i));
+        let very_late = t + Duration::from_millis(50);
+        assert_eq!(plan(Some(t), very_late, i), (Duration::ZERO, very_late + i));
+    }
+
+    #[test]
+    fn dyn_lod_config_and_steps() {
+        let c = parse("14,15,0.05,0.5").unwrap();
+        assert_eq!(c, Config { low: 14.0, high: 15.0, min: 0.05, max: 0.5 });
+        assert!(parse("15,14,0.05,0.5").is_none());
+        assert!(parse("14,15").is_none());
+        assert!((step(c, 0.5, 13.0) - 0.435).abs() < 1e-4);
+        assert!((step(c, 0.5, 10.0) - 0.375).abs() < 1e-4);
+        assert_eq!(step(c, 0.06, 5.0), 0.05);
+        assert_eq!(step(c, 0.5, 20.0), 0.5);
+        assert!((step(c, 0.2, 16.0) - 0.21).abs() < 1e-4);
+        assert_eq!(step(c, 0.3, 14.5), 0.3);
+    }
+}
