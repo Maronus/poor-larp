@@ -71,10 +71,14 @@ $env:LARP_PIPELINE_WAIT_MS = '6'
 # --- Geracao de frames DESLIGADA por enquanto: primeiro estabilizar ---
 # $env:LARP_XESS_FG = '2'
 # $env:LARP_XESS_PATH = Join-Path $bin 'xess'
-# --- Ritmo fixo de 20 fps reais (um frame atrasado nao encurta o proximo) ---
-$env:LARP_PACE_FPS = '20'
-# --- FPS estavel: distancia de detalhe automatica (meta 19-20.5 fps; min 0.15, max 0.75) ---
-$env:LARP_DYN_LOD = '19,20.5,0.15,0.75'
+# --- poor-larp: ritmo fixo de 15 fps reais + MVFG 2x = 30 na tela ---
+# --- poor-larp: fixed 15 fps grid + MVFG 2x = 30 displayed ---
+$env:LARP_PACE_FPS = '15'
+# --- FPS estavel: distancia de detalhe automatica (meta 14-16 fps; min 0.35, max 0.85) ---
+$env:LARP_DYN_LOD = '14,16,0.35,0.85'
+# --- poor-larp 4GB: smaller RT positions pool, DLSS preset K ---
+$env:LARP_RT_POSITIONS_MB = '256'
+$env:LARP_DLSS_PRESET = 'K'
 $env:LARP_ALLOW_NO_RT = '1'
 $env:LARP_SHADER_REPLACE = Join-Path $bin 'shader-replace-softrt'
 # Optional: uncomment to enable MFGUnlocker (DLSS FG on RTX 30-series) or HDR10 output:
@@ -85,9 +89,9 @@ $env:LARP_SHADER_REPLACE = Join-Path $bin 'shader-replace-softrt'
 # se ainda estiver no padrao, pede administrador uma vez para subir para 1024 MiB.
 try {
     $heap = & (Join-Path $bin 'aura.exe') nv-profile 2>$null | Out-String
-    if ($heap -match "aura\.exe: in no profile|aura\.exe: [^\r\n]*512 MiB") {
-        Write-Host 'AURA: heap de shaders da NVIDIA em 512 MiB (causa o crash 0x887A0005). Aceite o pedido de administrador para corrigir (uma vez so).'
-        Start-Process -FilePath (Join-Path $bin 'aura.exe') -ArgumentList 'nv-profile', '--mb', '1024' -Verb RunAs -Wait -WindowStyle Hidden
+    if ($heap -match "aura\.exe: in no profile|aura\.exe: [^\r\n]*(512|1024) MiB") {
+        Write-Host 'AURA: heap de shaders da NVIDIA abaixo de 2048 MiB (causa o crash 0x887A0005). Aceite o pedido de administrador para corrigir (uma vez so).'
+        Start-Process -FilePath (Join-Path $bin 'aura.exe') -ArgumentList 'nv-profile', '--mb', '2048' -Verb RunAs -Wait -WindowStyle Hidden
     }
 } catch { Write-Warning "AURA: heap de shaders nao corrigido ($($_.Exception.Message)). Rode fix-nvidia-crash-ADMIN.cmd como administrador." }
 
