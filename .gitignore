@@ -4,3 +4,20 @@
 
 # Workflows do projeto original (espelhamento, bots): nao rodar neste repositorio
 /.github/workflows/
+
+# Protecao: nunca subir dados pessoais, segredos ou arquivos do jogo
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*cookie*
+*token*
+*secret*
+*credential*
+game-dir.txt
+/cache/
+/logs/
+/data/
+*.log
+*.zip
