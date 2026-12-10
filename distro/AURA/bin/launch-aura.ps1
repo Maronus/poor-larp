@@ -52,10 +52,10 @@ $env:LARP_SOFT_RT = '1'
 $env:LARP_SOFT_RT_MISS = '1'
 # --- poor-larp v4: ambient replacements ON, caps stronger than AURA defaults
 # (0.65/0.25/0.25) - off blew interiors pitch black, on-too-strong blew windows ---
-$env:LARP_RDNA1_AMBIENT = '0.5'
+$env:LARP_RDNA1_AMBIENT = '0.65'
 $env:LARP_RDNA1_AMBIENT_SHADE = '1.2,0.6'
 $env:LARP_RDNA1_AMBIENT_REFLECT = '0.15'
-$env:LARP_RDNA1_AMBIENT_AIR = '0.15'
+$env:LARP_RDNA1_AMBIENT_AIR = '0.25'
 $env:LARP_RDNA1_AMBIENT_ALPHA = '0.7'
 # --- CPU: instrucoes AMD do console viram codigo normal na 1a vez ---
 $env:LARP_SSE4A_PATCH = '1'
@@ -78,7 +78,7 @@ $env:LARP_QUAD_PREWARM = '1'
 # --- poor-larp: adaptive grid (starts at 15, follows measured rate) + MVFG 3x ---
 $env:LARP_PACE_FPS = 'auto'
 # --- FPS estavel: distancia de detalhe automatica (meta 14-16 fps; min 0.35, max 0.85) ---
-$env:LARP_DYN_LOD = '14,16,0.35,0.85'
+$env:LARP_DYN_LOD = '13,15,0.3,0.85'
 # --- poor-larp 4GB: smaller RT positions pool, DLSS preset K ---
 $env:LARP_RT_POSITIONS_MB = '256'
 $env:LARP_DLSS_PRESET = 'K'
