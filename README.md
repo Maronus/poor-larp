@@ -10,7 +10,7 @@
 
 **AURA** é um fork do [larp](https://github.com/larpcity/larp), a camada de compatibilidade Xbox Series → Windows Direct3D 12, com complementos de outros projetos da comunidade (veja Créditos). Ele é feito para placas **NVIDIA GeForce GTX série 16** (DXR 1.0, sem ray tracing por hardware).
 
-> AURA contains **no game files, code or assets**. / O AURA **não contém arquivos, código nem conteúdo do jogo**.
+> AURA contains **no game files, code or assets**, and **no shader or pipeline cache**: each PC builds its own on the first start. / O AURA **não contém arquivos, código nem conteúdo do jogo**, nem **cache de shaders ou pipelines**: cada PC compila o seu na primeira abertura.
 
 ---
 
@@ -22,17 +22,18 @@
 |---|---|
 | Software ray tracing | Runs on DXR 1.0 NVIDIA cards: ray walks always miss, and the 64 shaders those drivers refuse (error `0x80070057`) are left out |
 | Interior lighting without RT | Ambient light for interiors; a sunlit window no longer floods a room, less indoor haze |
-| Frame generation 2x | Generated frames with even pacing: the game's frames leave on an exact 15 fps grid, so each generated frame lands exactly halfway (30 fps on screen) |
+| Frame generation 2x | Included, nothing to download. Generated frames with even pacing: the game's frames leave on an exact 15 fps grid, so each generated frame lands exactly halfway (30 fps on screen) |
 | Dynamic detail distance | Object detail distance follows the real frame rate to hold 15 fps |
 | Stable FPS over long sessions | On cards under 10 GB, the memory holding the game's render targets is kept on the card, so FPS no longer collapses after 15–90 minutes |
 | NVIDIA crash fix | `fix-nvidia-crash-ADMIN.cmd` sets the NVIDIA shader heap to 1024 MiB (prevents `0x887A0005`) |
 
 ### Install
-1. Download `AURA-v*-windows-FULL.zip` from Releases and extract it.
-2. Run `configure.cmd` and type the path of the folder with **`game_scarlett_master.exe`**.
-3. Once, right click `fix-nvidia-crash-ADMIN.cmd` → *Run as administrator* (prevents `0x887A0005`).
-4. Open `aura.cmd`. The first start builds shaders (slow, once).
-
+1. Download `AURA-v*-windows-FULL.zip` from Releases.
+2. Extract the whole zip to a folder of yours (do not run files from inside WinRAR).
+3. Run `configure.cmd` and type the path of the folder with **`game_scarlett_master.exe`**.
+4. Once: right click `fix-nvidia-crash-ADMIN.cmd` → *Run as administrator* (NVIDIA shader heap at 1024 MiB; prevents the `0x887A0005` crash).
+5. If you already played with another larp: copy `data\7952987A\saves` from the old folder to `AURA\data\7952987A\saves`. Do not copy the `cache` folder.
+6. Open `aura.cmd`. On the first start the game compiles pipelines and shaders for your card (slow, once). Do not close the game before the counter reaches 100%.
 
 ---
 
@@ -44,17 +45,18 @@
 |---|---|
 | Ray tracing em software | Roda em placas NVIDIA DXR 1.0: os raios sempre "erram" e os 64 shaders que esses drivers recusam (erro `0x80070057`) ficam de fora |
 | Luz de interiores sem RT | Luz ambiente nos interiores; janela ao sol não estoura mais a sala, menos névoa dentro de casa |
-| Geração de frames 2x | Frames gerados com ritmo uniforme: os frames do jogo saem numa grade exata de 15 fps, e cada frame gerado cai exatamente no meio (30 fps na tela) |
+| Geração de frames 2x | Já vem incluída, nada para baixar. Frames gerados com ritmo uniforme: os frames do jogo saem numa grade exata de 15 fps, e cada frame gerado cai exatamente no meio (30 fps na tela) |
 | Distância de detalhe dinâmica | A distância de detalhe dos objetos acompanha o FPS real para segurar 15 fps |
 | FPS estável em sessões longas | Em placas com menos de 10 GB, a memória dos alvos de renderização do jogo fica presa na placa, e o FPS não despenca mais depois de 15–90 minutos |
 | Correção de crash NVIDIA | `fix-nvidia-crash-ADMIN.cmd` coloca o heap de shaders da NVIDIA em 1024 MiB (evita o `0x887A0005`) |
 
 ### Instalação
-1. Baixe `AURA-v*-windows-FULL.zip` em Releases e extraia.
-2. Rode o `configure.cmd` e digite o caminho da pasta onde está o **`game_scarlett_master.exe`**.
-3. Uma vez: botão direito em `fix-nvidia-crash-ADMIN.cmd` → *Executar como administrador* (evita o `0x887A0005`).
-4. Abra o `aura.cmd`. A primeira abertura compila os shaders (demora, uma vez só).
-
+1. Baixe `AURA-v*-windows-FULL.zip` em Releases.
+2. Extraia o zip inteiro numa pasta sua (não abra os arquivos de dentro do WinRAR).
+3. Rode o `configure.cmd` e digite o caminho da pasta onde está o **`game_scarlett_master.exe`**.
+4. Uma vez só: botão direito em `fix-nvidia-crash-ADMIN.cmd` → *Executar como administrador* (heap de shaders da NVIDIA em 1024 MiB; evita o crash `0x887A0005`).
+5. Se você já jogava por outro larp: copie a pasta `data\7952987A\saves` da pasta antiga para `AURA\data\7952987A\saves`. Não copie a pasta `cache`.
+6. Abra o `aura.cmd`. Na primeira abertura o jogo compila as pipelines e os shaders para a sua placa (demora, e acontece uma vez só). Não feche o jogo enquanto o contador não chegar a 100%.
 
 ---
 
