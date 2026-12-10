@@ -56,6 +56,13 @@ pub(crate) enum Role {
     /// dispatched indirectly). Without RT, every reflection misses and paints
     /// indoor glossy wood/cabinets blinding white unless capped here.
     Reflect,
+    /// Filters the light transparent surfaces and particles take from their
+    /// 32x16x64 volume (`CS_SpatialFilterAlpha`). Without RT it holds the sky's
+    /// light indoors too: dust, smoke and glass turn into white specks and a
+    /// pale haze. Bounded like the air (`LARP_RDNA1_AMBIENT_ALPHA`). The idea is
+    /// from `Androtim/MiniXS` (`ambient.rs`, itself from `lobomfz/VIctory-xmem`
+    /// PR #186, GPL-3.0); here it reuses the air's bound instead of a pass of its own.
+    Alpha,
 }
 
 /// Identifies the shader role from its container bytes (if ambient stand-in is active).
@@ -74,6 +81,8 @@ fn role_of(container: &[u8]) -> Option<Role> {
         Some(Role::Radiance)
     } else if has(b"CS_AccumulateLocalLightInscatteringVolume") {
         Some(Role::Air)
+    } else if has(b"CS_SpatialFilterAlpha") {
+        Some(Role::Alpha)
     } else if has(b"CS_RayMiss_de6b91a6") {
         Some(Role::Reflect)
     } else {
@@ -87,6 +96,8 @@ pub(crate) const DEPTH: (usize, u64) = (0, 464);
 pub(crate) const RADIANCE: (usize, u64) = (1, 16);
 pub(crate) const AIR: (usize, u64) = (1, 32);
 pub(crate) const REFLECT: (usize, u64) = (1, 104);
+/// Where `CS_SpatialFilterAlpha` writes its volume (R11G11B10_FLOAT, 32x16x64).
+pub(crate) const ALPHA: (usize, u64) = (1, 24);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Set {
@@ -124,6 +135,16 @@ fn air() -> f32 {
     *SET.get_or_init(|| match std::env::var("LARP_RDNA1_AMBIENT_AIR") {
         Ok(raw) => raw.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(1.5),
         Err(_) => 1.5,
+    })
+}
+
+/// Transparent surfaces' and particles' light cap as a multiple of room light
+/// (`LARP_RDNA1_AMBIENT_ALPHA`, `1.0` when unset, `0` disables).
+fn alpha() -> f32 {
+    static SET: OnceLock<f32> = OnceLock::new();
+    *SET.get_or_init(|| match std::env::var("LARP_RDNA1_AMBIENT_ALPHA") {
+        Ok(raw) => raw.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(1.0),
+        Err(_) => 1.0,
     })
 }
 
@@ -646,7 +667,7 @@ fn pack_constants(
 fn dispatch_dims(role: Role, width: u32, height: u32, slices: u32) -> (u32, u32, u32) {
     match role {
         Role::Radiance => (8, 9, 1),
-        Role::Air => (width.div_ceil(8), height.div_ceil(8), slices.div_ceil(2)),
+        Role::Air | Role::Alpha => (width.div_ceil(8), height.div_ceil(8), slices.div_ceil(2)),
         Role::Reflect | Role::Resolve => (width.div_ceil(8), height.div_ceil(8), 1),
     }
 }
@@ -669,6 +690,9 @@ pub(crate) fn after(list: &HostList, role: Role, views: &Views) -> bool {
     };
     let kept = KEPT.load(Ordering::Relaxed);
     if role == Role::Air && (!kept || constant > 0.0 || air() == 0.0) {
+        return false;
+    }
+    if role == Role::Alpha && (!kept || constant > 0.0 || alpha() == 0.0) {
         return false;
     }
     if role == Role::Reflect && (!kept || constant > 0.0 || reflect() == 0.0) {
@@ -711,7 +735,7 @@ pub(crate) fn after(list: &HostList, role: Role, views: &Views) -> bool {
         views.size[0],
         views.size[1],
         dt_ms,
-        air(),
+        if role == Role::Alpha { alpha() } else { air() },
         reflect(),
     );
     let (dx, dy, dz) = dispatch_dims(cpp_role, views.size[0], views.size[1], views.slices);
@@ -744,7 +768,7 @@ pub(crate) fn after(list: &HostList, role: Role, views: &Views) -> bool {
                 run_scoped(&pass.mean, 1, 1, 1, &pass.cells);
                 KEPT.store(true, Ordering::Relaxed);
             }
-            Role::Air => run_global(&pass.air, dx, dy, dz),
+            Role::Air | Role::Alpha => run_global(&pass.air, dx, dy, dz),
             Role::Reflect => run_global(&pass.reflect, dx, dy, dz),
             Role::Resolve => {
                 if constant == 0.0 {
@@ -778,6 +802,8 @@ mod tests {
         assert_eq!(role_of(b"xxxCS_CacheScreenSpaceRadiance_yyy"), Some(Role::Radiance));
         assert_eq!(role_of(b"xxxCS_AccumulateLocalLightInscatteringVolume_yyy"), Some(Role::Air));
         assert_eq!(role_of(b"sr_tracing:CS_RayMiss_de6b91a6"), Some(Role::Reflect));
+        assert_eq!(role_of(b"..indirect_light_probes:CS_SpatialFilterAlpha_08e7839f_Wrapped.."), Some(Role::Alpha));
+        assert_eq!(role_of(b"..CS_VarianceFilterAlpha_b92710bc_Wrapped.."), None);
         assert_eq!(role_of(b"unrelated_shader"), None);
     }
 }

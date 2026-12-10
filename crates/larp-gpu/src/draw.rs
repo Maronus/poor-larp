@@ -4350,7 +4350,7 @@ impl State {
     }
 
     fn add_indirect_light(&mut self, list: &HostList, role: crate::ambient_rdna1::Role) {
-        use crate::ambient_rdna1::{AIR, DEPTH, LIGHT, RADIANCE, REFLECT, Role, Views};
+        use crate::ambient_rdna1::{AIR, ALPHA, DEPTH, LIGHT, RADIANCE, REFLECT, Role, Views};
         use crate::descriptor::View;
         let heap_key = self.host_heaps[0];
         if heap_key == 0 {
@@ -4379,6 +4379,7 @@ impl State {
             Role::Radiance => RADIANCE,
             Role::Air => AIR,
             Role::Reflect => REFLECT,
+            Role::Alpha => ALPHA,
         };
         let Some((of, image_handle, image_res)) = bind_view(at, true) else { return };
         // R32_UINT (42) or R32_TYPELESS (39) for Resolve;
@@ -4386,10 +4387,10 @@ impl State {
         let fmt_ok = match role {
             Role::Resolve => matches!(of.Format.0, 42 | 39),
             Role::Reflect => matches!(of.Format.0, 2 | 10 | 26),
-            Role::Radiance | Role::Air => matches!(of.Format.0, 26 | 10),
+            Role::Radiance | Role::Air | Role::Alpha => matches!(of.Format.0, 26 | 10),
         };
         let is_volume = of.Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE3D;
-        if !fmt_ok || is_volume != (role == Role::Air) || of.Width > 16384 || of.Height > 16384 {
+        if !fmt_ok || is_volume != matches!(role, Role::Air | Role::Alpha) || of.Width > 16384 || of.Height > 16384 {
             static MISS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
             if MISS.fetch_add(1, Ordering::Relaxed) < 6 {
                 tracing::warn!(?role, format = of.Format.0, dim = of.Dimension.0, w = of.Width, h = of.Height, "RDNA1 ambient: image format/dim mismatch");
@@ -4410,7 +4411,7 @@ impl State {
                 }
                 (Some(h), Some(r))
             }
-            Role::Radiance | Role::Air | Role::Reflect => (None, None),
+            Role::Radiance | Role::Air | Role::Reflect | Role::Alpha => (None, None),
         };
         let payload = Views {
             image: image_handle,
@@ -7179,7 +7180,7 @@ impl State {
             // Missed reflection rays (`CS_RayMiss_de6b91a6`) run only through
             // ExecuteIndirect: capped here so glossy floors indoors do not
             // reflect full outdoor sky without RT (from Larp-Fall v3.0.0).
-            if let Some(role @ crate::ambient_rdna1::Role::Reflect) =
+            if let Some(role @ (crate::ambient_rdna1::Role::Reflect | crate::ambient_rdna1::Role::Alpha)) =
                 p.stages.first().and_then(|s| s.shader.ambient)
                 && crate::ambient_rdna1::on()
             {
