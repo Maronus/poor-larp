@@ -65,12 +65,9 @@ $env:LARP_FRAME_THREAD_PRIORITY = '1'
 $env:LARP_AUDIO_DECODE_THREAD = '1'
 # --- Shader novo: no maximo 12 ms de espera por frame em vez de travar ---
 $env:LARP_PIPELINE_WAIT_MS = '12'
-# --- Geracao de frames 2x se bin\xess existir (get-framegen.cmd); senao o MVFG do menu F10 ---
-$xess = Join-Path $bin 'xess'
-if (Test-Path (Join-Path $xess 'libxess_fg.dll')) {
-    $env:LARP_XESS_FG = '2'
-    $env:LARP_XESS_PATH = $xess
-}
+# --- Geracao de frames 2x (bin\xess) ---
+$env:LARP_XESS_FG = '2'
+$env:LARP_XESS_PATH = Join-Path $bin 'xess'
 # --- FPS estavel: distancia de detalhe automatica (meta 15-19 fps reais; min 0.25, max 0.75) ---
 $env:LARP_DYN_LOD = '15,19,0.25,0.75'
 $env:LARP_ALLOW_NO_RT = '1'

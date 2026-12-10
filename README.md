@@ -31,8 +31,7 @@
 1. Download `AURA-v*-windows-FULL.zip` from Releases and extract it.
 2. Run `configure.cmd` and type the path of the folder with **`game_scarlett_master.exe`**.
 3. Once, right click `fix-nvidia-crash-ADMIN.cmd` → *Run as administrator* (prevents `0x887A0005`).
-4. Optional: `get-framegen.cmd` (2x frame generation).
-5. Open `aura.cmd`. The first start builds shaders (slow, once).
+4. Open `aura.cmd`. The first start builds shaders (slow, once).
 
 
 ---
@@ -54,8 +53,7 @@
 1. Baixe `AURA-v*-windows-FULL.zip` em Releases e extraia.
 2. Rode o `configure.cmd` e digite o caminho da pasta onde está o **`game_scarlett_master.exe`**.
 3. Uma vez: botão direito em `fix-nvidia-crash-ADMIN.cmd` → *Executar como administrador* (evita o `0x887A0005`).
-4. Opcional: `get-framegen.cmd` (geração de frames 2x).
-5. Abra o `aura.cmd`. A primeira abertura compila os shaders (demora, uma vez só).
+4. Abra o `aura.cmd`. A primeira abertura compila os shaders (demora, uma vez só).
 
 
 ---
