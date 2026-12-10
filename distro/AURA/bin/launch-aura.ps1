@@ -66,8 +66,11 @@ $env:LARP_MWAITX_PATCH = '1'
 $env:LARP_WAIT_SPIN_US = '50'
 $env:LARP_FRAME_THREAD_PRIORITY = '1'
 $env:LARP_AUDIO_DECODE_THREAD = '1'
-# --- Shader novo: no maximo 6 ms de espera por frame em vez de travar ---
-$env:LARP_PIPELINE_WAIT_MS = '6'
+# --- Shader novo: no maximo 8 ms de espera por frame em vez de travar ---
+$env:LARP_PIPELINE_WAIT_MS = '8'
+# --- poor-larp: keep world-load pipelines resident + prewarm quad variants (first-use hitch cuts) ---
+$env:LARP_KEEP_WORLD_LOAD = '1'
+$env:LARP_QUAD_PREWARM = '1'
 # --- Geracao de frames DESLIGADA por enquanto: primeiro estabilizar ---
 # $env:LARP_XESS_FG = '2'
 # $env:LARP_XESS_PATH = Join-Path $bin 'xess'
