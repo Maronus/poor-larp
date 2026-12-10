@@ -82,6 +82,7 @@ $env:LARP_DYN_LOD = '13,15,0.3,0.85'
 # --- poor-larp 4GB: smaller RT positions pool, DLSS preset K ---
 $env:LARP_RT_POSITIONS_MB = '256'
 $env:LARP_DLSS_PRESET = 'K'
+$env:LARP_D3D12_DRED = '1'
 $env:LARP_ALLOW_NO_RT = '1'
 $env:LARP_SHADER_REPLACE = Join-Path $bin 'shader-replace-softrt'
 # Optional: uncomment to enable MFGUnlocker (DLSS FG on RTX 30-series) or HDR10 output:
