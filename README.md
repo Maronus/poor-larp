@@ -62,7 +62,7 @@ GeForce GTX 1660 6 GB (driver 621.57), Xeon E5-2640 v3, 16 GB RAM, Windows 10 22
 
 ### Instalação (zip da release)
 1. Baixe `AURA-v*-windows-FULL.zip` em Releases e extraia, por exemplo em `D:\Jogos`.
-2. Rode `configure.cmd` e escolha a pasta do jogo.
+2. Rode `configure.cmd` e escolha a pasta de onde está seu .exe
 3. Uma vez: botão direito em `fix-nvidia-crash-ADMIN.cmd` → *Executar como administrador* (heap de shaders NVIDIA em 1024 MiB; evita o `0x887A0005`).
 4. Opcional, para o XeSS FG: rode `get-xess.cmd` (baixa `libxess_fg.dll` e `libxell.dll` do GitHub da Intel e confere o SHA-256). Sem elas, vale a geração de frames MVFG do menu F10.
 5. Abra o `aura.cmd`. A primeira abertura traduz e compila os shaders (demora, uma vez só).
