@@ -5460,7 +5460,7 @@ impl State {
     /// (`crate::ambient`). Whether it recorded anything.
     fn ambient(&self, list: &HostList, p: &HostPipeline, role: crate::ambient::Role) -> bool {
         use crate::ambient::{
-            AIR, DEPTH, DEPTH_LEGACY, LIGHT, LIGHT_CB, RADIANCE, REFLECT_DEPTH, ROUGH_SPEC, ROUGH_SPEC_CB, Role,
+            AIR, ALPHA, DEPTH, DEPTH_LEGACY, LIGHT, LIGHT_CB, RADIANCE, REFLECT_DEPTH, ROUGH_SPEC, ROUGH_SPEC_CB, Role,
             STENCIL, Views, floor_gloss_fix_on,
         };
         let Some(t) = p.stages.first().map(|s| s.translated()) else {
@@ -5475,6 +5475,7 @@ impl State {
             Role::Resolve { cb } => entry(ResourceType::Uav, if cb { LIGHT_CB } else { LIGHT }),
             Role::Radiance => entry(ResourceType::Uav, RADIANCE),
             Role::Air => entry(ResourceType::Uav, AIR),
+            Role::Alpha => entry(ResourceType::Uav, ALPHA),
             Role::Reflect(kind) => {
                 kind.slots().iter().find_map(|&at| entry(ResourceType::Uav, at).filter(|(d, _)| d.Format.0 == 42))
             }
@@ -5488,7 +5489,7 @@ impl State {
                 }
             }
             Role::Reflect(_) => entry(ResourceType::Srv, REFLECT_DEPTH),
-            Role::Radiance | Role::Air => image,
+            Role::Radiance | Role::Air | Role::Alpha => image,
         };
         let (Some((of, image)), Some((seen, depth))) = (image, depth) else {
             once!(?role, "no stand-in for the indirect light: other tables");
@@ -5502,7 +5503,7 @@ impl State {
         } else {
             (seen.Width, seen.Height) == (of.Width, of.Height)
         };
-        if of.Format.0 != format || !depth_ok || volume != (role == Role::Air) {
+        if of.Format.0 != format || !depth_ok || volume != matches!(role, Role::Air | Role::Alpha) {
             once!(?role, format = of.Format.0, "no stand-in for the indirect light: another image");
             return false;
         }

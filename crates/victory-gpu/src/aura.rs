@@ -43,10 +43,23 @@ fn interval() -> Option<Duration> {
 static NEXT: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// How long to wait given the slot `next` and the time `now`, and the slot after.
+/// Even pacing (`VICTORY_EVEN_PACING`, on unless `0`): a late frame never makes
+/// the next one shorter to catch up (presents 56 and 44 ms apart in turn on a
+/// 50 ms grid); the grid starts again from the late present. As AURA's NVIDIA
+/// build (`pace.rs`).
+fn even() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("VICTORY_EVEN_PACING").map_or(true, |v| v.trim() != "0"))
+}
+
 fn plan(next: Option<Instant>, now: Instant, interval: Duration) -> (Duration, Instant) {
+    plan_with(next, now, interval, even())
+}
+
+fn plan_with(next: Option<Instant>, now: Instant, interval: Duration, even: bool) -> (Duration, Instant) {
     match next {
         Some(slot) if slot >= now => (slot - now, slot + interval),
-        Some(slot) if now - slot < interval / 2 => (Duration::ZERO, slot + interval),
+        Some(slot) if !even && now - slot < interval / 2 => (Duration::ZERO, slot + interval),
         _ => (Duration::ZERO, now + interval),
     }
 }
@@ -182,9 +195,10 @@ mod tests {
         let slot = t + Duration::from_millis(10);
         assert_eq!(plan(Some(slot), t, i), (Duration::from_millis(10), slot + i));
         let late = t + Duration::from_millis(20);
-        assert_eq!(plan(Some(t), late, i), (Duration::ZERO, t + i));
+        assert_eq!(plan_with(Some(t), late, i, false), (Duration::ZERO, t + i));
+        assert_eq!(plan_with(Some(t), late, i, true), (Duration::ZERO, late + i));
         let very_late = t + Duration::from_millis(50);
-        assert_eq!(plan(Some(t), very_late, i), (Duration::ZERO, very_late + i));
+        assert_eq!(plan_with(Some(t), very_late, i, false), (Duration::ZERO, very_late + i));
     }
 
     #[test]
