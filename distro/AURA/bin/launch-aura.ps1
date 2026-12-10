@@ -50,13 +50,9 @@ $env:LARP_TRAINER = '1'
 # --- GTX 1660 (DXR tier 1.0): ray tracing em software, raios sempre 'erram' ---
 $env:LARP_SOFT_RT = '1'
 $env:LARP_SOFT_RT_MISS = '1'
-# --- Luz de interiores sem RT ---
-$env:LARP_RDNA1_AMBIENT = '0.65'
-$env:LARP_RDNA1_AMBIENT_SHADE = '1.0,0.6'
-$env:LARP_RDNA1_AMBIENT_REFLECT = '0.25'
-# --- Interiores: limite da nevoa clara e dos pontinhos brancos (particulas, vidro) ---
-$env:LARP_RDNA1_AMBIENT_AIR = '0.25'
-$env:LARP_RDNA1_AMBIENT_ALPHA = '1'
+# --- poor-larp: ambient replacements OFF (title native interior lighting;
+# AURA values blew out windows/speckled textures on RTX cards) ---
+$env:LARP_RDNA1_AMBIENT = '0'
 # --- CPU: instrucoes AMD do console viram codigo normal na 1a vez ---
 $env:LARP_SSE4A_PATCH = '1'
 $env:LARP_CLZERO_PATCH = '1'
