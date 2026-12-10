@@ -68,13 +68,13 @@ struct PaceState {
 }
 
 impl PaceState {
-    const fn new() -> Self {
+    fn new() -> Self {
         let start = Duration::from_secs_f64(1.0 / 15.0);
         PaceState { next: None, last: None, ema: start, each: start, logged_fps: 15 }
     }
 }
 
-static STATE: Mutex<PaceState> = Mutex::new(PaceState::new());
+static STATE: std::sync::LazyLock<Mutex<PaceState>> = std::sync::LazyLock::new(|| Mutex::new(PaceState::new()));
 
 /// The grid interval after one measured present interval `dt`: the running
 /// average nudged toward it, clamped to 8..30 fps. Loads and pauses
