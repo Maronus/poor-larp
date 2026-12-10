@@ -199,6 +199,13 @@ pub fn install(title: Title, in_flight: fn(usize, usize) -> bool, budget: Option
 /// and the layer's own heaps; a third leaves that memory its room while
 /// staying near the 2500 MB the setup guide recommends there.
 /// [`lower_budget`] still only ever lowers.
+///
+/// poor-larp: on cards under 7 GiB the third can land below what loading
+/// needs to finish (1122 MB on a 4 GB card infinite-loaded with the pool
+/// pinned and refused hand-outs), and an unknown process budget used to
+/// disable the cap entirely. There the adapter's physical memory stands
+/// in for an unknown process budget, and the result is floored at 55% of
+/// the effective budget, capped at 1800 MB.
 fn auto_stream_budget(asked: u64, process_budget: u64, physical: u64) -> u64 {
     if asked != 0 {
         return asked;
@@ -206,7 +213,17 @@ fn auto_stream_budget(asked: u64, process_budget: u64, physical: u64) -> u64 {
     if physical == 0 || physical >= (10 << 30) {
         return 0;
     }
-    (process_budget.min(physical) / 3) & !0xFFFF
+    let effective = if process_budget == 0 {
+        physical
+    } else {
+        process_budget.min(physical)
+    };
+    let third = (effective / 3) & !0xFFFF;
+    if physical >= (7 << 30) {
+        return third;
+    }
+    let floor = ((effective / 100) * 55).min(1800 << 20) & !0xFFFF;
+    third.max(floor)
 }
 
 /// Where the title's pool budget came from: [`BUDGET_TITLES`] until
@@ -1478,6 +1495,12 @@ mod tests {
         // physical memory, gated on the physical size being under 10 GiB.
         assert_eq!(auto_stream_budget(0, 8 << 30, 8 << 30), ((8 << 30) / 3) & !0xFFFF);
         assert_eq!(auto_stream_budget(0, 6 << 30, 8 << 30), 2 << 30);
+        // poor-larp: on a 4 GB card the floor lifts the auto pool to
+        // 1800 MB (a third of the 3367 MB process budget, 1122 MB,
+        // infinite-loaded), and an unknown process budget falls back to
+        // the adapter's physical memory instead of disabling the cap.
+        assert_eq!(auto_stream_budget(0, 3367 << 20, 4 << 30), 1800 << 20);
+        assert_eq!(auto_stream_budget(0, 0, 4 << 30), 1800 << 20);
         // A larger adapter whose process budget currently sits below the
         // gate (pressure, or a low --card-budget) is not a small card.
         assert_eq!(auto_stream_budget(0, 8 << 30, 16 << 30), 0);
