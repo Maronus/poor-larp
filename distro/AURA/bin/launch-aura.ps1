@@ -1,14 +1,12 @@
-# Starts the game with the program in this folder, in its window, and waits for it to end. Started by
-# series-x.cmd (the game sees an Xbox Series X) and series-s.cmd (which passes -SeriesS); both hand on
-# -Intro, which keeps the game's intro video.
+# AURA launcher: starts the game with bin\aura.exe as an Xbox Series S and waits for it to end.
+# Started by aura.cmd. -Intro keeps the game's intro video.
 #
 # The game's folder is read from game-dir.txt (configure.cmd writes it), the frame-rate cap and the
 # stream budget from options.ini, both in the package's folder, at each launch. The shader cache, the
 # game's saves and settings, and the log stay there too: cache\, data\, logs\play.log (written anew at
 # each launch).
 param([switch]$Intro, [switch]$SeriesS)
-# softrt: modo unico A + MISS (construtor do console desligado, teste de nos sempre 'errou')
-$modeName = 'softrt'
+$modeName = 'aura'
 $ErrorActionPreference = 'Stop'
 $bin = $PSScriptRoot
 $here = Split-Path -Parent $bin
@@ -67,9 +65,12 @@ $env:LARP_FRAME_THREAD_PRIORITY = '1'
 $env:LARP_AUDIO_DECODE_THREAD = '1'
 # --- Shader novo: no maximo 12 ms de espera por frame em vez de travar ---
 $env:LARP_PIPELINE_WAIT_MS = '12'
-# --- Geracao de frames: Intel XeSS FG 2x (se falhar, o MVFG do settings.ini assume) ---
-$env:LARP_XESS_FG = '2'
-$env:LARP_XESS_PATH = Join-Path $bin 'xess'
+# --- Geracao de frames: Intel XeSS FG 2x se as DLLs estiverem em bin\xess (get-xess.cmd); senao o MVFG do menu F10 ---
+$xess = Join-Path $bin 'xess'
+if (Test-Path (Join-Path $xess 'libxess_fg.dll')) {
+    $env:LARP_XESS_FG = '2'
+    $env:LARP_XESS_PATH = $xess
+}
 # --- FPS estavel: distancia de detalhe automatica (meta 15-19 fps reais; min 0.25, max 0.75) ---
 $env:LARP_DYN_LOD = '15,19,0.25,0.75'
 $env:LARP_ALLOW_NO_RT = '1'
@@ -87,13 +88,12 @@ if ($SeriesS) { $args_ += @('--console', 'series-s') }
 if ($opt['stream_budget'] -ne 'default') { $args_ += @('--stream-budget', $opt['stream_budget']) }
 $args_ += '--'
 if (-not $Intro) { $args_ += '-skipToIIS' }
-# LarpCity build line
 $buildFile = Join-Path $here 'BUILD.txt'
-if (Test-Path -LiteralPath $buildFile) { Write-Host ((Get-Content -LiteralPath $buildFile -TotalCount 1) + ' - official builds: github.com/larpcity/larp/releases') }
+if (Test-Path -LiteralPath $buildFile) { Write-Host (Get-Content -LiteralPath $buildFile -TotalCount 1) }
 Write-Host "game: $title, as an Xbox Series $(if ($SeriesS) { 'S' } else { 'X' })"
 Write-Host "options.ini: $($opt['frame_rate']) frames a second, stream budget $($opt['stream_budget'])"
 Write-Host "log:  $log"
-$p = Start-Process -FilePath (Join-Path $bin 'larp-softrt.exe') -ArgumentList $args_ -NoNewWindow -PassThru `
+$p = Start-Process -FilePath (Join-Path $bin 'aura.exe') -ArgumentList $args_ -NoNewWindow -PassThru `
     -RedirectStandardOutput $log -RedirectStandardError "$log.err"
 $null = $p.Handle
 # prioridade acima do normal para o processo do jogo (como o LARP_PRIORITY_BOOST do Larp-Fall)
@@ -101,11 +101,11 @@ try { $p.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal 
 $p.WaitForExit()
 Get-Content "$log.err" | Add-Content $log
 Remove-Item -LiteralPath "$log.err"
-# softrt: guarda o log de cada execucao em logs\old
+# guarda o log de cada execucao em logs\old / keeps each run's log in logs\old
 $old = Join-Path $logs 'old'
 New-Item -ItemType Directory -Force $old | Out-Null
 $kept = Join-Path $old ("play-$modeName-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
 Copy-Item -LiteralPath $log -Destination $kept
-Write-Host "modo $modeName - log guardado em $kept"
+Write-Host "log: $kept"
 Write-Host "exit $($p.ExitCode)"
 exit $p.ExitCode

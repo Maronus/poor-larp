@@ -261,7 +261,10 @@ void place(uint3 at : SV_DispatchThreadID) {
     // Cap cell solid-angle weight at 600.0: preserves natural bright outdoor sky
     // illumination (p.z = 10-50m -> weight 100-600) while preventing a tiny window
     // seen from inside a room from having weight 1,000,000 and flooding the room.
-    float area_w = min(p.z * p.z, 600.0);
+    // AURA: 600 still let a sunlit window (a street 25 m away) outweigh a
+    // wall 3 m away about thirty to one and blow the room out; 100 (10 m)
+    // keeps outdoors even (every far cell alike) and windows near the room's.
+    float area_w = min(p.z * p.z, 100.0);
     cells[CELLS + 1 + at.y * CX + at.x] = float4(p, area_w);
 }
 #endif
