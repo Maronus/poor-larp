@@ -273,6 +273,18 @@ enum Why {
     NoHeap,
 }
 
+/// WDDM residency priority for alias-pool heap `heap_index`: Tier-2 unified
+/// heaps (`one_heap`) and Tier-1 RT/DS heaps (`heap_index == 0`) hold active
+/// render targets and depth buffers (`Critical`), while Tier-1 non-RT/DS
+/// texture and buffer heaps hold per-pass UAV/scratch resources (`Elevated`).
+fn heap_residency_priority(one_heap: bool, heap_index: usize) -> crate::residency::Priority {
+    if one_heap || heap_index == 0 {
+        crate::residency::Priority::Critical
+    } else {
+        crate::residency::Priority::Elevated
+    }
+}
+
 /// Which heap a resource of `desc` goes in on a host whose heaps hold one
 /// kind: targets, other textures, buffers.
 fn kind(desc: &D3D12_RESOURCE_DESC) -> usize {
@@ -412,7 +424,7 @@ fn lay_out(members: &BTreeMap<usize, Member>, range: (usize, usize), placement: 
         // 15 to 90 minutes (LarpCity v1.3.1-rc.2, #3789, #3949, #4341, #4651;
         // our code). `LARP_RESIDENCY_ALIAS_POOL=0` leaves the default.
         if alias_pool_high() {
-            crate::residency::set_heap(&host.device, &heap, crate::residency::Priority::Critical);
+            crate::residency::set_heap(&host.device, &heap, heap_residency_priority(one_heap, n));
         }
         crate::host::name(&heap, || format!("the alias pool {:#x}+{:#x}, heap {n}", range.0, range.1 - range.0));
         held += desc.SizeInBytes;
@@ -508,4 +520,20 @@ fn alias_pool_high() -> bool {
         tracing::info!(on, "alias pool: its heaps at HIGH residency priority (LARP_RESIDENCY_ALIAS_POOL)");
         on
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::heap_residency_priority;
+    use crate::residency::Priority;
+
+    #[test]
+    fn alias_pool_heap_residency_matches_tier_and_heap_kind() {
+        // Tier-2 unified heap holds active RT/DS alongside pass resources -> Critical.
+        assert_eq!(heap_residency_priority(true, 0), Priority::Critical);
+        // Tier-1 split heaps: 0 = RT/DS -> Critical; 1 = non-RT/DS textures, 2 = buffers -> Elevated.
+        assert_eq!(heap_residency_priority(false, 0), Priority::Critical);
+        assert_eq!(heap_residency_priority(false, 1), Priority::Elevated);
+        assert_eq!(heap_residency_priority(false, 2), Priority::Elevated);
+    }
 }
