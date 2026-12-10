@@ -855,8 +855,13 @@ mod dyn_lod {
 
     /// Frames counted over this long before each decision.
     const WINDOW: Duration = Duration::from_secs(2);
+    /// Frame-counted decision point: whichever of this many frames or
+    /// WINDOW seconds comes first ends the window. At very low fps a pure
+    /// wall-clock window keeps resetting on long frames and the scale
+    /// never moves; counting frames guarantees decisions at any rate.
+    const WINDOW_FRAMES: u32 = 24;
     /// A frame longer than this (a load, a pause, a menu) starts a new window.
-    const GAP: Duration = Duration::from_millis(400);
+    const GAP: Duration = Duration::from_secs(2);
 
     #[derive(Clone, Copy)]
     struct Config {
@@ -903,6 +908,20 @@ mod dyn_lod {
 
     /// One frame of the world: the scale to hold from now on, as f32 bits,
     /// when the governor is on (`None` when it is off).
+    /// The scale multiplier for one decision at `fps` against the band
+    /// (`low`, `high`): far under the band steps down harder.
+    fn step_for(fps: f32, low: f32, high: f32) -> f32 {
+        if fps < low - 3.0 {
+            0.75
+        } else if fps < low {
+            0.87
+        } else if fps > high {
+            1.05
+        } else {
+            1.0
+        }
+    }
+
     pub(super) fn tick(asked: u32) -> Option<u32> {
         // Frames are counted only where the hold runs once a frame (the
         // update's condition hooked), not from the half-second thread.
@@ -926,19 +945,18 @@ mod dyn_lod {
         g.frames += 1;
         let start = *g.start.get_or_insert(now);
         let elapsed = now.duration_since(start);
-        if elapsed < WINDOW {
+        if elapsed < WINDOW && g.frames < WINDOW_FRAMES {
             return Some(g.scale.to_bits());
         }
         let fps = g.frames as f32 / elapsed.as_secs_f32();
         g.start = Some(now);
         g.frames = 0;
         let was = g.scale;
-        let next = if fps < c.low {
-            // Far under: a bigger step down.
-            let step = if fps < c.low - 3.0 { 0.75 } else { 0.87 };
+        let step = step_for(fps, c.low, c.high);
+        let next = if step < 1.0 {
             (was * step).max(c.min)
-        } else if fps > c.high {
-            (was * 1.05).min(c.max)
+        } else if step > 1.0 {
+            (was * step).min(c.max)
         } else {
             was
         };
@@ -956,6 +974,19 @@ mod dyn_lod {
             }
         }
         Some(g.scale.to_bits())
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::step_for;
+
+        #[test]
+        fn step_for_steps_down_harder_far_under_the_band() {
+            assert_eq!(step_for(2.6, 14.0, 16.0), 0.75);
+            assert_eq!(step_for(12.0, 14.0, 16.0), 0.87);
+            assert_eq!(step_for(15.0, 14.0, 16.0), 1.0);
+            assert_eq!(step_for(20.0, 14.0, 16.0), 1.05);
+        }
     }
 }
 
